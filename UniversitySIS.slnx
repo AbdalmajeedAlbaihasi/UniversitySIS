@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="UniversitySIS.API/UniversitySIS.API.csproj" />
+    <Project Path="UniversitySIS.Application/UniversitySIS.Application.csproj" />
+    <Project Path="UniversitySIS.Domain/UniversitySIS.Domain.csproj" />
+    <Project Path="UniversitySIS.Infrastructure/UniversitySIS.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="UniversitySIS.IntegrationTests/UniversitySIS.IntegrationTests.csproj" />
+    <Project Path="UniversitySIS.UnitTests/UniversitySIS.UnitTests.csproj" />
+  </Folder>
+</Solution>

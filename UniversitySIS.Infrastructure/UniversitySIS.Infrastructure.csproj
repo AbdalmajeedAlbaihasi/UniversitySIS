@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UniversitySIS.Application\UniversitySIS.Application.csproj" />
+    <ProjectReference Include="..\UniversitySIS.Domain\UniversitySIS.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,6 @@
+@UniversitySIS.API_HostAddress = http://localhost:5063
+
+GET {{UniversitySIS.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
