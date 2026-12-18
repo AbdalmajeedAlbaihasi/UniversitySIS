@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace UniversitySIS.Domain.Common
+﻿namespace UniversitySIS.Domain.Common
 {
     public abstract class BaseEntity
     {

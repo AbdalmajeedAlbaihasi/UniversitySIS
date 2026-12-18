@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace UniversitySIS.Application.Interfaces.Persistence
+﻿namespace UniversitySIS.Application.Interfaces.Persistence
 {
-    internal interface IUnitOfWork
+    public interface IUnitOfWork
     {
+        Task<int> SaveChangesAsync(
+            CancellationToken cancellationToken = default);
     }
 }
