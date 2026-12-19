@@ -489,3 +489,7 @@ $RECYCLE.BIN/
 # Application logs
 **/Logs/
 *.log
+
+# Test Results
+**/TestResults/
+**/CoverageReport/

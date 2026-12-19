@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -17,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UniversitySIS.API\UniversitySIS.API.csproj" />
+    <ProjectReference Include="..\UniversitySIS.Application\UniversitySIS.Application.csproj" />
+    <ProjectReference Include="..\UniversitySIS.Infrastructure\UniversitySIS.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
