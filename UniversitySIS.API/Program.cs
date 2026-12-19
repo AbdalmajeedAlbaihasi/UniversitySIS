@@ -1,48 +1,63 @@
-using UniversitySIS.API.Services;
-using UniversitySIS.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Serilog;
+using UniversitySIS.API;
 using UniversitySIS.Infrastructure;
-using UniversitySIS.Application.Interfaces.Persistence;
-using UniversitySIS.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddSerilog((services, configuration) =>
+{
+    configuration
+        .ReadFrom.Configuration(builder.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext();
+});
 
-builder.Services.AddAuthorization();
-
-builder.Services.AddHttpContextAccessor();
-
-builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddApiServices();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
-{
-    using var scope = app.Services.CreateScope();
 
-    var dbContext = scope.ServiceProvider
-        .GetRequiredService<UniversityDbContext>();
+app.UseSerilogRequestLogging();
 
-    var unitOfWork = scope.ServiceProvider
-        .GetRequiredService<IUnitOfWork>();
+app.UseExceptionHandler();
 
-    Console.WriteLine(
-        $"Same DbContext: {ReferenceEquals(dbContext, unitOfWork)}");
-
-    var currentUser = scope.ServiceProvider
-        .GetRequiredService<ICurrentUser>();
-
-    Console.WriteLine(
-        $"Is Authenticated: {currentUser.IsAuthenticated}");
-    Console.WriteLine(
-    $"SQL Server Connected: {await dbContext.Database.CanConnectAsync()}");
-}
+app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi()
+    .WithDocumentPerVersion();
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint(
+            "/openapi/v1.json",
+            "UniversitySIS API V1");
+
+        options.RoutePrefix = "swagger";
+    });
+}
 
 app.UseAuthorization();
 
 app.MapControllers();
 
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+
 app.Run();
+
+public partial class Program
+{
+}
