@@ -15,14 +15,17 @@ namespace UniversitySIS.API
         public static IServiceCollection AddApiServices(
             this IServiceCollection services, IConfiguration configuration)
         {
-            int maxPageSize = configuration.GetValue(
-                "Pagination:MaxPageSize", PagedRequest.MaxPageSize);
+            services.AddSingleton<PaginationLimits>(_ =>
+            {
+                int maximum = configuration.GetValue(
+                    "Pagination:MaxPageSize", PagedRequest.MaxPageSize);
+                if (maximum is < 1 or > PagedRequest.MaxPageSize)
+                    throw new InvalidOperationException("Pagination:MaxPageSize must be between 1 and 100.");
 
-            if (maxPageSize is < 1 or > PagedRequest.MaxPageSize)
-                throw new InvalidOperationException("Pagination:MaxPageSize must be between 1 and 100.");
-
+                return new PaginationLimits(maximum);
+            });
             services.AddControllers(options =>
-                options.Filters.Add(new PaginationFilter(maxPageSize)))
+                options.Filters.Add<PaginationFilter>())
                 .ConfigureApiBehaviorOptions(options =>
                 {
                     options.SuppressMapClientErrors = true;

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
+using UniversitySIS.Application.Common.Pagination;
 using UniversitySIS.API;
 using UniversitySIS.API.Errors;
 using UniversitySIS.API.Security;
@@ -37,6 +38,7 @@ try
     builder.Services.AddInfrastructure(builder.Configuration);
 
     var app = builder.Build();
+    _ = app.Services.GetRequiredService<PaginationLimits>();
 
     app.UseSecurityHeaders();
     app.UseSerilogRequestLogging();

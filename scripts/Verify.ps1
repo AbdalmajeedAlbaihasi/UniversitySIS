@@ -4,7 +4,7 @@ try {
     $solution = 'UniversitySIS.slnx'
     $reports = Join-Path (Get-Location).Path ('TestResults/' + [guid]::NewGuid())
     $coverage = Join-Path $reports 'CoverageReport'
-    $floors = [ordered]@{ UnitTests = 81; IntegrationTests = 43 }
+    $floors = [ordered]@{ UnitTests = 82; IntegrationTests = 52 }
     $total = 0
     $inputs = @()
     Write-Host "Reports: $reports"
@@ -13,7 +13,7 @@ try {
     if ($LASTEXITCODE) { throw 'Check the SDK in global.json.' }
     dotnet tool restore
     if ($LASTEXITCODE) { throw 'Local tool restore failed.' }
-    dotnet restore $solution
+    dotnet restore $solution -warnaserror
     if ($LASTEXITCODE) { throw 'Solution restore failed.' }
     dotnet build $solution -c Release --no-restore -warnaserror
     if ($LASTEXITCODE) { throw 'Release build failed.' }

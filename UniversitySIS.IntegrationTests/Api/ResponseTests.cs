@@ -14,15 +14,22 @@ namespace UniversitySIS.IntegrationTests.Api;
 
 [ApiVersion("1.0")]
 [Authorize(Policy = "Probe.Access")]
-public sealed class ProbeController : BaseApiController
+public sealed class ProbeController(PaginationLimits limits) : BaseApiController
 {
     [HttpGet("page")]
     public IActionResult GetPage([FromQuery] PagedRequest page) =>
-        HandleResult(page.GetOffset());
+        HandleResult(page.GetOffset(limits.Maximum));
+
+    [HttpPost("body")]
+    public IActionResult Body([FromBody] PagedRequest request) =>
+        HandleResult(request.GetOffset(limits.Maximum));
 
     [HttpGet("{scenario}")]
     public IActionResult Run(string scenario) => scenario switch
     {
+        "badRequestException" => throw new Microsoft.AspNetCore.Http.BadHttpRequestException("Private reason"),
+        "status404" => StatusCode(404),
+        "status405" => StatusCode(405),
         "ok" => HandleResult(Result<int>.Success(7)),
         "empty" => HandleResult(Result.Success()),
         "created" => HandleResult(Result<int>.Success(7), id => Created("/items/7", id)),
@@ -58,6 +65,9 @@ public sealed class ResponseTests : IClassFixture<CustomWebApplicationFactory>, 
     }
 
     [Theory]
+    [InlineData("badRequestException", 400, "Request.Invalid")]
+    [InlineData("status404", 404, "Http.404")]
+    [InlineData("status405", 405, "Http.405")]
     [InlineData("Validation", 400, "Probe.Error")]
     [InlineData("Unauthorized", 401, "Probe.Error")]
     [InlineData("Forbidden", 403, "Probe.Error")]
@@ -81,7 +91,10 @@ public sealed class ResponseTests : IClassFixture<CustomWebApplicationFactory>, 
         Assert.Equal(code, root.GetProperty("code").GetString());
         Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("traceId").GetString()));
         if (scenario.StartsWith("page", StringComparison.Ordinal))
-            Assert.True(root.TryGetProperty("errors", out _));
+        {
+            var errors = root.GetProperty("errors");
+            Assert.Equal("pageSize", Assert.Single(errors.EnumerateObject()).Name);
+        }
     }
 
     public void Dispose()

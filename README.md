@@ -25,7 +25,7 @@ Use the .NET 10 SDK selected by `global.json` and PowerShell. Run the following 
 ./scripts/Verify.ps1
 ```
 
-The script restores local tools and packages, builds Release with warnings as errors and runs both suites. It prints a unique path to the HTML coverage report under `TestResults`. The initial discovery checks require at least 81 unit tests and 43 integration tests, including 10 security cases. Keep the counts current when reorganizing tests. There is no minimum coverage percentage.
+The script restores local tools and packages, builds Release with warnings as errors and runs both suites. It prints a unique path to the HTML coverage report under `TestResults`. The initial discovery checks require at least 82 unit tests and 52 integration tests, including 10 security cases. Keep the counts current when reorganizing tests. There is no minimum coverage percentage. Restore and Release build treat warnings as errors. See the [foundation follow-up checklist](docs/decisions/foundation-follow-up.md).
 
 ## Run the development API
 

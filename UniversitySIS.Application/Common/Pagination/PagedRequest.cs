@@ -21,11 +21,9 @@ public class PagedRequest
         _pageSize ??= Math.Min(20, maximum);
     }
 
-    public Result<int> GetOffset(int maxPageSize = MaxPageSize)
+    public Result<int> GetOffset(int maxPageSize)
     {
-        if (maxPageSize is < 1 or > MaxPageSize)
-            throw new ArgumentOutOfRangeException(nameof(maxPageSize));
-
+        ApplyDefaultPageSize(maxPageSize);
         var fields = new List<FieldError>();
 
         if (PageNumber < 1)

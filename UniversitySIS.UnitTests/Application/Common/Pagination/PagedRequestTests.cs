@@ -7,12 +7,20 @@ namespace UniversitySIS.UnitTests.Application.Common.Pagination;
 public sealed class PagedRequestTests
 {
     [Fact]
+    public void GetOffset_WithoutHttpFilter_ShouldUseConfiguredDefault()
+    {
+        var request = new PagedRequest { PageNumber = 3 };
+        Assert.Equal(16, request.GetOffset(8).Value);
+        Assert.Equal(8, request.PageSize);
+    }
+
+    [Fact]
     public void Defaults_ShouldReturnFirstPage()
     {
         var request = new PagedRequest();
         Assert.Equal(1, request.PageNumber);
         Assert.Equal(20, request.PageSize);
-        Assert.Equal(0, request.GetOffset().Value);
+        Assert.Equal(0, request.GetOffset(PagedRequest.MaxPageSize).Value);
     }
 
     [Theory]
@@ -23,7 +31,7 @@ public sealed class PagedRequestTests
     public void GetOffset_ValidRequest_ShouldReturnOffset(int page, int size, int expected)
     {
         var request = new PagedRequest { PageNumber = page, PageSize = size };
-        Assert.Equal(expected, request.GetOffset().Value);
+        Assert.Equal(expected, request.GetOffset(PagedRequest.MaxPageSize).Value);
     }
 
     [Theory]
@@ -36,7 +44,7 @@ public sealed class PagedRequestTests
     public void GetOffset_InvalidRequest_ShouldReturnValidation(int page, int size)
     {
         var request = new PagedRequest { PageNumber = page, PageSize = size };
-        var result = request.GetOffset();
+        var result = request.GetOffset(PagedRequest.MaxPageSize);
         Assert.True(result.IsFailure);
         Assert.Equal(ErrorType.Validation, result.Error.Type);
         Assert.NotEmpty(result.Error.Fields);
@@ -114,7 +122,7 @@ public sealed class PagedRequestTests
             PageSize = 0
         };
 
-        var result = request.GetOffset();
+        var result = request.GetOffset(PagedRequest.MaxPageSize);
 
         Assert.True(result.IsFailure);
         Assert.Equal(2, result.Error.Fields.Count);

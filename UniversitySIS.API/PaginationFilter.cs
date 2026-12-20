@@ -4,14 +4,13 @@ using UniversitySIS.Application.Common.Pagination;
 
 namespace UniversitySIS.API;
 
-internal sealed class PaginationFilter(int maxPageSize) : IActionFilter
+internal sealed class PaginationFilter(PaginationLimits limits) : IActionFilter
 {
     public void OnActionExecuting(ActionExecutingContext context)
     {
         foreach (var request in context.ActionArguments.Values.OfType<PagedRequest>())
         {
-            request.ApplyDefaultPageSize(maxPageSize);
-            var offset = request.GetOffset(maxPageSize);
+            var offset = request.GetOffset(limits.Maximum);
             if (offset.IsSuccess)
                 continue;
 

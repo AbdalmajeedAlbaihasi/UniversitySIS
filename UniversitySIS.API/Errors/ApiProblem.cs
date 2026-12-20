@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using UniversitySIS.Application.Common.Results;
@@ -30,14 +31,7 @@ internal static class ApiProblem
         string? code = null, string? detail = null,
         IReadOnlyList<FieldError>? fields = null)
     {
-        var title = status switch
-        {
-            400 => "Validation error",
-            404 => "Resource not found",
-            422 => "Business rule violation",
-            500 => "Internal server error",
-            _ => ReasonPhrases.GetReasonPhrase(status)
-        };
+        var title = ReasonPhrases.GetReasonPhrase(status);
 
         if (status == 500)
         {
@@ -59,11 +53,19 @@ internal static class ApiProblem
 
         if (fields is { Count: > 0 })
             problem.Extensions["errors"] = fields
-                .GroupBy(f => f.Field, StringComparer.Ordinal)
+                .GroupBy(f => FieldKey(f.Field), StringComparer.Ordinal)
                 .ToDictionary(g => g.Key,
                     g => g.Select(f => new { f.Code, f.Message }).ToArray());
 
         return problem;
+    }
+
+    private static string FieldKey(string path)
+    {
+        if (path.StartsWith('$'))
+            return path;
+
+        return string.Join(".", path.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
     }
 
     public static ObjectResult AsResult(ProblemDetails problem) =>

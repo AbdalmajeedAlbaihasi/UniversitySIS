@@ -100,6 +100,26 @@ public sealed class CurrentUserTests
         Assert.Null(currentUser.UserId);
     }
 
+    [Theory]
+    [InlineData(true, "101")]
+    [InlineData(false, null)]
+    public void SecondaryIdentity_ShouldNeverSupplyAuditId(bool withSubject, string? expected)
+    {
+        var primary = new ClaimsIdentity("Primary");
+        if (withSubject)
+            primary.AddClaim(new Claim("sub", "101"));
+
+        var secondary = new ClaimsIdentity("Secondary");
+        secondary.AddClaim(new Claim(ClaimTypes.NameIdentifier, "202"));
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new[] { primary, secondary })
+        };
+        var user = new CurrentUser(new HttpContextAccessor { HttpContext = context });
+        Assert.True(user.IsAuthenticated);
+        Assert.Equal(expected, user.UserId);
+    }
+
     private static CurrentUser CreateCurrentUser(
         params Claim[] claims)
     {

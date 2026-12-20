@@ -12,14 +12,15 @@ namespace UniversitySIS.API.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        private ClaimsPrincipal? User => _httpContextAccessor.HttpContext?.User;
+        private ClaimsIdentity? Identity =>
+            _httpContextAccessor.HttpContext?.User.Identity as ClaimsIdentity;
 
         public string? UserId =>
-            IsAuthenticated
-                ? User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                    ?? User?.FindFirst("sub")?.Value
+            Identity is { IsAuthenticated: true } identity
+                ? identity.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? identity.FindFirst("sub")?.Value
                 : null;
 
-        public bool IsAuthenticated => User?.Identity?.IsAuthenticated ?? false;
+        public bool IsAuthenticated => Identity?.IsAuthenticated ?? false;
     }
 }
