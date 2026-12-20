@@ -43,49 +43,38 @@ namespace UniversitySIS.Infrastructure.Persistence.Interceptors
             if (context is null)
                 return;
 
-            var userId = _currentUser.UserId;
+            var entries = context.ChangeTracker.Entries<AuditableEntity>()
+                .Where(e => e.State is EntityState.Added or EntityState.Modified)
+                .ToArray();
 
-            if (_currentUser.IsAuthenticated &&
-                string.IsNullOrWhiteSpace(userId))
-            {
+            if (entries.Length == 0)
+                return;
+
+            var authenticated = _currentUser.IsAuthenticated;
+            var userId = authenticated ? _currentUser.UserId : null;
+
+            if (authenticated && string.IsNullOrWhiteSpace(userId))
                 throw new InvalidOperationException("The authenticated user has no valid identifier.");
-            }
 
-            var timestamp = _timeProvider.GetUtcNow();
-
-            var entries = context.ChangeTracker.Entries<AuditableEntity>();
+            var now = _timeProvider.GetUtcNow().ToUniversalTime();
 
             foreach (var entry in entries)
             {
-                switch (entry.State)
+                if (entry.State == EntityState.Added)
                 {
-                    case EntityState.Added:
-
-                        if (entry.Entity.CreatedAt == default)
-                        {
-                            entry.Entity.SetCreated(userId, timestamp);
-                        }
-
-                        break;
-
-                    case EntityState.Modified:
-
-                        entry.Property(e => e.CreatedAt)
-                            .IsModified = false;
-
-                        entry.Property(e => e.CreatedBy)
-                            .IsModified = false;
-
-                        entry.Entity.SetUpdated(userId, timestamp);
-
-                        entry.Property(e => e.UpdatedAt)
-                            .IsModified = true;
-
-                        entry.Property(e => e.UpdatedBy)
-                            .IsModified = true;
-
-                        break;
+                    entry.Property(e => e.CreatedAt).CurrentValue = now;
+                    entry.Property(e => e.CreatedBy).CurrentValue = userId;
+                    entry.Property(e => e.UpdatedAt).CurrentValue = null;
+                    entry.Property(e => e.UpdatedBy).CurrentValue = null;
+                    continue;
                 }
+
+                entry.Property(e => e.CreatedAt).IsModified = false;
+                entry.Property(e => e.CreatedBy).IsModified = false;
+                entry.Property(e => e.UpdatedAt).CurrentValue = now;
+                entry.Property(e => e.UpdatedBy).CurrentValue = userId;
+                entry.Property(e => e.UpdatedAt).IsModified = true;
+                entry.Property(e => e.UpdatedBy).IsModified = true;
             }
         }
     }

@@ -38,6 +38,18 @@ namespace UniversitySIS.IntegrationTests.Infrastructure
         }
 
         [Fact]
+        public async Task Ready_UnreachableDatabase_ShouldReturnServiceUnavailable()
+        {
+            using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false
+            });
+            using var response = await client.GetAsync("/health/ready");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        }
+
+        [Fact]
         public void Readiness_ShouldIncludeSqlServerCheck()
         {
             var options = _factory.Services

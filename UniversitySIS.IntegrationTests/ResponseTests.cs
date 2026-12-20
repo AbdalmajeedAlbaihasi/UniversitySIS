@@ -1,0 +1,98 @@
+﻿using Microsoft.AspNetCore.Hosting;
+using System.Text.Json;
+using Asp.Versioning;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using UniversitySIS.API.Controllers;
+using UniversitySIS.Application.Common.Pagination;
+using UniversitySIS.Application.Common.Results;
+using UniversitySIS.Domain.Exceptions;
+using UniversitySIS.IntegrationTests.Common;
+using Xunit;
+
+namespace UniversitySIS.IntegrationTests.Api;
+
+[ApiVersion("1.0")]
+public sealed class ProbeController : BaseApiController
+{
+    [HttpGet("page")]
+    public IActionResult GetPage([FromQuery] PagedRequest page) =>
+        HandleResult(page.GetOffset());
+
+    [HttpGet("{scenario}")]
+    public IActionResult Run(string scenario) => scenario switch
+    {
+        "ok" => HandleResult(Result<int>.Success(7)),
+        "empty" => HandleResult(Result.Success()),
+        "created" => HandleResult(Result<int>.Success(7), id => Created("/items/7", id)),
+        "accepted" => HandleResult(Result<int>.Success(7), id => Accepted("/jobs/7", id)),
+        "rule" => throw new BusinessRuleViolationException("Probe.Invalid", "Private reason"),
+        "unexpected" => throw new InvalidOperationException("Private reason"),
+        _ => HandleResult(Result.Failure(new Error(
+            "Probe.Error", "Public message", Enum.Parse<ErrorType>(scenario))))
+    };
+}
+
+public sealed class ResponseTests : IClassFixture<CustomWebApplicationFactory>, IDisposable
+{
+    private readonly WebApplicationFactory<Program> _host;
+    private readonly HttpClient _client;
+
+    public ResponseTests(CustomWebApplicationFactory factory)
+    {
+        _host = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddControllers()
+                    .AddApplicationPart(typeof(ProbeController).Assembly)));
+        _client = _host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+    }
+
+    [Theory]
+    [InlineData("ok", 200)]
+    [InlineData("empty", 204)]
+    [InlineData("created", 201)]
+    [InlineData("accepted", 202)]
+    [InlineData("page?pageSize=100", 200)]
+    public async Task Success_ShouldReturnExpectedStatus(string scenario, int status)
+    {
+        using var response = await _client.GetAsync("/api/v1/Probe/" + scenario);
+        Assert.Equal(status, (int)response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Validation", 400, "Probe.Error")]
+    [InlineData("Unauthorized", 401, "Probe.Error")]
+    [InlineData("Forbidden", 403, "Probe.Error")]
+    [InlineData("NotFound", 404, "Probe.Error")]
+    [InlineData("Conflict", 409, "Probe.Error")]
+    [InlineData("BusinessRule", 422, "Probe.Error")]
+    [InlineData("rule", 422, "Probe.Invalid")]
+    [InlineData("unexpected", 500, "Server.UnexpectedError")]
+    [InlineData("page?pageSize=101", 400, "Pagination.InvalidRequest")]
+    [InlineData("page?pageSize=oops", 400, "Validation.Failed")]
+    public async Task Error_ShouldReturnProblem(string scenario, int status, string code)
+    {
+        using var response = await _client.GetAsync("/api/v1/Probe/" + scenario);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal(status, (int)response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.DoesNotContain("Private reason", body);
+        using var json = JsonDocument.Parse(body);
+        var root = json.RootElement;
+        Assert.Equal(status, root.GetProperty("status").GetInt32());
+        Assert.Equal(code, root.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("traceId").GetString()));
+        if (scenario.StartsWith("page", StringComparison.Ordinal))
+            Assert.True(root.TryGetProperty("errors", out _));
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _host.Dispose();
+    }
+}

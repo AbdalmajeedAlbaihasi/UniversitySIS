@@ -1,63 +1,91 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 using UniversitySIS.API;
+using UniversitySIS.API.Errors;
 using UniversitySIS.Infrastructure;
 
-var builder = WebApplication.CreateBuilder(args);
+using var startupLogger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateLogger();
 
-builder.Services.AddSerilog((services, configuration) =>
+try
 {
-    configuration
-        .ReadFrom.Configuration(builder.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext();
-});
+    var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddApiServices();
-
-builder.Services.AddInfrastructure(builder.Configuration);
-
-var app = builder.Build();
-
-app.UseSerilogRequestLogging();
-
-app.UseExceptionHandler();
-
-app.UseStatusCodePages();
-
-app.UseHttpsRedirection();
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi()
-    .WithDocumentPerVersion();
-
-    app.UseSwaggerUI(options =>
+    builder.Services.AddSerilog((services, configuration) =>
     {
-        options.SwaggerEndpoint(
-            "/openapi/v1.json",
-            "UniversitySIS API V1");
+        configuration.ReadFrom.Configuration(builder.Configuration)
+            .ReadFrom.Services(services)
+            .Enrich.FromLogContext();
 
-        options.RoutePrefix = "swagger";
+        if (!builder.Environment.IsEnvironment("Testing"))
+        {
+            var path = builder.Configuration["LogFiles:Path"]
+                ?? "Logs/universitysis-.log";
+
+            configuration.WriteTo.File(
+                Path.GetFullPath(path, builder.Environment.ContentRootPath),
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 14,
+                fileSizeLimitBytes: 10485760,
+                rollOnFileSizeLimit: true);
+        }
+    }, preserveStaticLogger: true);
+
+    builder.Services.AddApiServices(builder.Configuration);
+    builder.Services.AddInfrastructure(builder.Configuration);
+
+    var app = builder.Build();
+
+    app.UseSerilogRequestLogging();
+    app.UseExceptionHandler();
+
+    app.UseStatusCodePages(context =>
+    {
+        var http = context.HttpContext;
+
+        return ApiProblem.WriteAsync(
+            http,
+            ApiProblem.Create(http, http.Response.StatusCode));
     });
+
+    app.UseHttpsRedirection();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi().WithDocumentPerVersion();
+
+        app.UseSwaggerUI(options =>
+        {
+            options.SwaggerEndpoint(
+                "/openapi/v1.json",
+                "UniversitySIS API V1");
+
+            options.RoutePrefix = "swagger";
+        });
+    }
+
+    app.UseAuthorization();
+
+    app.MapControllers();
+
+    app.MapHealthChecks("/health/live", new HealthCheckOptions
+    {
+        Predicate = _ => false
+    });
+
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains("ready")
+    });
+
+    app.Run();
+}
+catch (Exception ex)
+    when (ex is not Microsoft.Extensions.Hosting.HostAbortedException)
+{
+    startupLogger.Fatal(ex, "Application terminated unexpectedly.");
+    throw;
 }
 
-app.UseAuthorization();
-
-app.MapControllers();
-
-app.MapHealthChecks("/health/live", new HealthCheckOptions
-{
-    Predicate = _ => false
-});
-
-app.MapHealthChecks("/health/ready", new HealthCheckOptions
-{
-    Predicate = check => check.Tags.Contains("ready")
-});
-
-app.Run();
-
-public partial class Program
-{
-}
+public partial class Program { }

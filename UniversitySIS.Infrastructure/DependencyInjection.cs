@@ -25,17 +25,21 @@ namespace UniversitySIS.Infrastructure
             services.AddScoped<AuditableEntityInterceptor>();
 
             services.AddDbContext<UniversityDbContext>((serviceProvider, options) =>
-                {
-                    var interceptor = serviceProvider
-                        .GetRequiredService<AuditableEntityInterceptor>();
+            {
+                var interceptor = serviceProvider
+                    .GetRequiredService<AuditableEntityInterceptor>();
 
-                    options.UseSqlServer(connectionString);
+                options.UseSqlServer(connectionString);
 
-                    options.AddInterceptors(interceptor);
-                });
+                options.AddInterceptors(interceptor);
+            });
 
             services.AddScoped<IUnitOfWork>(serviceProvider =>
                 serviceProvider.GetRequiredService<UniversityDbContext>());
+
+            services.AddHealthChecks()
+                .AddDbContextCheck<UniversityDbContext>(
+                    name: "sql-server", tags: new[] { "ready" });
 
             return services;
         }

@@ -53,13 +53,6 @@
                     nameof(items));
             }
 
-            if (items.Count > totalCount)
-            {
-                throw new ArgumentException(
-                    "Items count cannot exceed the total count.",
-                    nameof(items));
-            }
-
             Items = Array.AsReadOnly(items.ToArray());
             TotalCount = totalCount;
             PageNumber = pageNumber;

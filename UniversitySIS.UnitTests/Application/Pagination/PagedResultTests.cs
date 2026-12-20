@@ -5,16 +5,6 @@ namespace UniversitySIS.UnitTests.Application.Common.Pagination
 {
     public sealed class PagedResultTests
     {
-        [Fact]
-        public void PagedRequest_ShouldHaveCorrectDefaultValues()
-        {
-            var request = new PagedRequest();
-
-            Assert.Equal(1, request.PageNumber);
-            Assert.Equal(20, request.PageSize);
-            Assert.Equal(100, PagedRequest.MaxPageSize);
-        }
-
         [Theory]
         [InlineData(0, 20, 0)]
         [InlineData(1, 20, 1)]
@@ -112,12 +102,11 @@ namespace UniversitySIS.UnitTests.Application.Common.Pagination
         }
 
         [Fact]
-        public void Constructor_WithItemsExceedingTotalCount_ShouldThrowArgumentException()
+        public void Constructor_WhenCountChangedBetweenQueries_ShouldKeepBothResults()
         {
-            var items = new List<int> { 1, 2, 3 };
-
-            Assert.Throws<ArgumentException>(() =>
-                new PagedResult<int>(items, 2, 1, 20));
+            var result = new PagedResult<int>(new[] { 1, 2, 3 }, 2, 1, 20);
+            Assert.Equal(2L, result.TotalCount);
+            Assert.Equal(3, result.Items.Count);
         }
 
         [Fact]

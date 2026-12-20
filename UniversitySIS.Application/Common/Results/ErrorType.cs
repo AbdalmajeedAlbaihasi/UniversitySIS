@@ -8,7 +8,6 @@
         Conflict = 3,
         Unauthorized = 4,
         Forbidden = 5,
-        BusinessRule = 6,
-        Failure = 7
+        BusinessRule = 6
     }
 }

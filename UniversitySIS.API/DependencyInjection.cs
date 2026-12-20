@@ -2,8 +2,9 @@
 using UniversitySIS.API.ExceptionHandlers;
 using UniversitySIS.API.Services;
 using UniversitySIS.Application.Interfaces.Services;
-using UniversitySIS.Infrastructure.Persistence;
-using System.Diagnostics;
+using UniversitySIS.API.Errors;
+using UniversitySIS.Application.Common.Pagination;
+using UniversitySIS.Application.Common.Results;
 using Asp.Versioning.OpenApi;
 
 namespace UniversitySIS.API
@@ -11,27 +12,38 @@ namespace UniversitySIS.API
     public static class DependencyInjection
     {
         public static IServiceCollection AddApiServices(
-            this IServiceCollection services)
+            this IServiceCollection services, IConfiguration configuration)
         {
-            services.AddControllers();
+            int maxPageSize = configuration.GetValue(
+                "Pagination:MaxPageSize", PagedRequest.MaxPageSize);
+
+            if (maxPageSize is < 1 or > PagedRequest.MaxPageSize)
+                throw new InvalidOperationException("Pagination:MaxPageSize must be between 1 and 100.");
+
+            services.AddControllers(options =>
+                options.Filters.Add(new PaginationFilter(maxPageSize)))
+                .ConfigureApiBehaviorOptions(options =>
+                {
+                    options.SuppressMapClientErrors = true;
+                    options.InvalidModelStateResponseFactory = context =>
+                    {
+                        var errors = context.ModelState
+                            .Where(pair => pair.Value?.Errors.Count > 0)
+                            .Select(pair => new FieldError(
+                                string.IsNullOrWhiteSpace(pair.Key) ? "$" : pair.Key,
+                                "Validation.InvalidField", "The value is invalid."))
+                            .ToArray();
+
+                        return ApiProblem.AsResult(ApiProblem.Create(context.HttpContext,
+                            400, "Validation.Failed", "Invalid request data.", errors));
+                    };
+                });
 
             services.AddAuthorization();
-
             services.AddHttpContextAccessor();
-
             services.AddScoped<ICurrentUser, CurrentUser>();
-
             services.AddExceptionHandler<GlobalExceptionHandler>();
-
-            services.AddProblemDetails(options =>
-            {
-                options.CustomizeProblemDetails = context =>
-                {
-                    context.ProblemDetails.Extensions["traceId"] =
-                        Activity.Current?.Id
-                        ?? context.HttpContext.TraceIdentifier;
-                };
-            });
+            services.AddProblemDetails();
 
             services.AddApiVersioning(options =>
             {
@@ -53,12 +65,6 @@ namespace UniversitySIS.API
                 })
                 .AddOpenApi();
 
-            services.AddOpenApi("v1");
-
-            services.AddHealthChecks()
-                .AddDbContextCheck<UniversityDbContext>(
-                    name: "sql-server",
-                    tags: new[] { "ready" });
 
             return services;
         }

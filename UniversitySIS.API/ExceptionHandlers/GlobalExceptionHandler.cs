@@ -1,67 +1,42 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
+using UniversitySIS.API.Errors;
 using UniversitySIS.Domain.Exceptions;
-using System.Diagnostics;
 
-namespace UniversitySIS.API.ExceptionHandlers
+namespace UniversitySIS.API.ExceptionHandlers;
+
+public sealed class GlobalExceptionHandler(
+    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
-    public sealed class GlobalExceptionHandler : IExceptionHandler
+    public async ValueTask<bool> TryHandleAsync(HttpContext context,
+        Exception exception, CancellationToken cancellationToken)
     {
-        private readonly ILogger<GlobalExceptionHandler> _logger;
+        if (context.Response.HasStarted)
+            return false;
 
-        public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+        if (context.RequestAborted.IsCancellationRequested &&
+            exception is OperationCanceledException or IOException)
         {
-            _logger = logger;
-        }
-
-        public async ValueTask<bool> TryHandleAsync(
-            HttpContext httpContext,
-            Exception exception,
-            CancellationToken cancellationToken)
-        {
-            if (httpContext.Response.HasStarted)
-                return false;
-
-            var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
-
-            if (exception is BusinessRuleViolationException businessException)
-            {
-                _logger.LogWarning(
-                    "Business rule violation {ErrorCode}. TraceId: {TraceId}",
-                    businessException.Code,
-                    traceId);
-
-                await Results.Problem(
-                    statusCode: StatusCodes.Status422UnprocessableEntity,
-                    title: "Business rule violation",
-                    detail: "The operation violates a business rule.",
-                    extensions: new Dictionary<string, object?>
-                    {
-                        ["code"] = businessException.Code,
-                        ["traceId"] = traceId
-                    })
-                    .ExecuteAsync(httpContext);
-
-                return true;
-            }
-
-            _logger.LogError(
-                exception,
-                "Unhandled exception. TraceId: {TraceId}",
-                traceId);
-
-            await Results.Problem(
-                statusCode: StatusCodes.Status500InternalServerError,
-                title: "Internal server error",
-                detail: "An unexpected error occurred.",
-                extensions: new Dictionary<string, object?>
-                {
-                    ["code"] = "Server.UnexpectedError",
-                    ["traceId"] = traceId
-                })
-                .ExecuteAsync(httpContext);
-
+            context.Response.StatusCode = 499;
             return true;
         }
+
+        var problem = exception switch
+        {
+            BusinessRuleViolationException e => ApiProblem.Create(
+                context, 422, e.Code, "The operation violates a business rule."),
+            Microsoft.AspNetCore.Http.BadHttpRequestException e =>
+                ApiProblem.Create(context, e.StatusCode, "Request.Invalid"),
+            _ => ApiProblem.Create(context, 500)
+        };
+
+        if (problem.Status >= 500)
+            logger.LogError(exception, "Request failed. TraceId: {TraceId}",
+                ApiProblem.TraceId(context));
+        else
+            logger.LogWarning("Request rejected {Code}. TraceId: {TraceId}",
+                problem.Extensions["code"], ApiProblem.TraceId(context));
+
+        await ApiProblem.WriteAsync(context, problem);
+        return true;
     }
 }
