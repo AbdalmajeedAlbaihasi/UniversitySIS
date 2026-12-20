@@ -486,29 +486,22 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# Application logs
+# UniversitySIS local reports and logs
 **/Logs/
 *.log
-
-# Test Results
 **/TestResults/
 **/CoverageReport/
+*.trx
 
-# Code Coverage
-CoverageReport/
-**/TestResults/
-*.coverage
-*.coveragexml
-coverage.cobertura.xml
-
-# Application Logs
-**/Logs/
-*.log
-
-# Local Secrets
+# Local credentials and deployment overrides
 .env
 .env.*
 !.env.example
 appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
 *.pfx
 *.p12
+*.key
+*.pem
+*.bak
