@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 using UniversitySIS.API;
 using UniversitySIS.API.Errors;
+using UniversitySIS.API.Security;
 using UniversitySIS.Infrastructure;
 
 using var startupLogger = new LoggerConfiguration()
@@ -37,6 +38,7 @@ try
 
     var app = builder.Build();
 
+    app.UseSecurityHeaders();
     app.UseSerilogRequestLogging();
     app.UseExceptionHandler();
 
@@ -50,10 +52,13 @@ try
     });
 
     app.UseHttpsRedirection();
+    app.UseRouting();
 
     if (app.Environment.IsDevelopment())
     {
-        app.MapOpenApi().WithDocumentPerVersion();
+        var openApi = app.MapOpenApi();
+        openApi.WithDocumentPerVersion();
+        openApi.AllowAnonymous();
 
         app.UseSwaggerUI(options =>
         {
@@ -65,6 +70,7 @@ try
         });
     }
 
+    app.UseAuthentication();
     app.UseAuthorization();
 
     app.MapControllers();
@@ -72,12 +78,12 @@ try
     app.MapHealthChecks("/health/live", new HealthCheckOptions
     {
         Predicate = _ => false
-    });
+    }).AllowAnonymous();
 
     app.MapHealthChecks("/health/ready", new HealthCheckOptions
     {
         Predicate = check => check.Tags.Contains("ready")
-    });
+    }).RequireAuthorization(ApiSecurity.ReadinessPolicy);
 
     app.Run();
 }

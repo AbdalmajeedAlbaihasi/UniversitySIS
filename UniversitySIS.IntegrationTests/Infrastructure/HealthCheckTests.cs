@@ -40,11 +40,8 @@ namespace UniversitySIS.IntegrationTests.Infrastructure
         [Fact]
         public async Task Ready_UnreachableDatabase_ShouldReturnServiceUnavailable()
         {
-            using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-                AllowAutoRedirect = false
-            });
+            using var host = _factory.WithTestIdentity(monitor: true);
+            using var client = host.CreateHttpsClient();
             using var response = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         }

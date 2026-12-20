@@ -1,9 +1,8 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿using Microsoft.AspNetCore.Authorization;
 using System.Text.Json;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 using UniversitySIS.API.Controllers;
 using UniversitySIS.Application.Common.Pagination;
 using UniversitySIS.Application.Common.Results;
@@ -14,6 +13,7 @@ using Xunit;
 namespace UniversitySIS.IntegrationTests.Api;
 
 [ApiVersion("1.0")]
+[Authorize(Policy = "Probe.Access")]
 public sealed class ProbeController : BaseApiController
 {
     [HttpGet("page")]
@@ -41,14 +41,8 @@ public sealed class ResponseTests : IClassFixture<CustomWebApplicationFactory>, 
 
     public ResponseTests(CustomWebApplicationFactory factory)
     {
-        _host = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => services.AddControllers()
-                    .AddApplicationPart(typeof(ProbeController).Assembly)));
-        _client = _host.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false
-        });
+        _host = factory.WithTestIdentity();
+        _client = _host.CreateHttpsClient();
     }
 
     [Theory]

@@ -1,4 +1,5 @@
 ﻿using Asp.Versioning;
+using UniversitySIS.API.Security;
 using UniversitySIS.API.ExceptionHandlers;
 using UniversitySIS.API.Services;
 using UniversitySIS.Application.Interfaces.Services;
@@ -39,7 +40,7 @@ namespace UniversitySIS.API
                     };
                 });
 
-            services.AddAuthorization();
+            services.AddApiSecurity();
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUser, CurrentUser>();
             services.AddExceptionHandler<GlobalExceptionHandler>();
