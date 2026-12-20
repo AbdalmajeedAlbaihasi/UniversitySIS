@@ -73,7 +73,7 @@ public sealed class AuditableEntityInterceptorTests
         clock.Now = clock.Now.AddMinutes(1);
         user.UserId = "staff-2";
         item.Name = "Updated";
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("staff-1", item.CreatedBy);
         Assert.Equal(DateTimeOffset.UnixEpoch, item.CreatedAt);
@@ -99,6 +99,6 @@ public sealed class AuditableEntityInterceptorTests
     {
         using var db = CreateDb(new User { UserId = null }, new Clock());
         db.Add(new Item());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
 }

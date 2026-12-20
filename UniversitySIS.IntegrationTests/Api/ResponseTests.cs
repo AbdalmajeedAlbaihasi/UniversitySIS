@@ -59,7 +59,7 @@ public sealed class ResponseTests : IClassFixture<CustomWebApplicationFactory>, 
     [InlineData("page?pageSize=100", 200)]
     public async Task Success_ShouldReturnExpectedStatus(string scenario, int status)
     {
-        using var response = await _client.GetAsync("/api/v1/Probe/" + scenario);
+        using var response = await _client.GetAsync("/api/v1/Probe/" + scenario, TestContext.Current.CancellationToken);
         Assert.Equal(status, (int)response.StatusCode);
     }
 
@@ -76,8 +76,8 @@ public sealed class ResponseTests : IClassFixture<CustomWebApplicationFactory>, 
     [InlineData("page?pageSize=oops", 400, "Validation.Failed")]
     public async Task Error_ShouldReturnProblem(string scenario, int status, string code)
     {
-        using var response = await _client.GetAsync("/api/v1/Probe/" + scenario);
-        var body = await response.Content.ReadAsStringAsync();
+        using var response = await _client.GetAsync("/api/v1/Probe/" + scenario, TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Equal(status, (int)response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.DoesNotContain("Private reason", body);

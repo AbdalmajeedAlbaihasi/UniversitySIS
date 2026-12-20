@@ -29,9 +29,9 @@ namespace UniversitySIS.IntegrationTests.Infrastructure
                     AllowAutoRedirect = false
                 });
 
-            using var response = await client.GetAsync("/health/live");
+            using var response = await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
 
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("Healthy", content);
@@ -45,7 +45,7 @@ namespace UniversitySIS.IntegrationTests.Infrastructure
                 BaseAddress = new Uri("https://localhost"),
                 AllowAutoRedirect = false
             });
-            using var response = await client.GetAsync("/health/ready");
+            using var response = await client.GetAsync("/health/ready", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         }
 
