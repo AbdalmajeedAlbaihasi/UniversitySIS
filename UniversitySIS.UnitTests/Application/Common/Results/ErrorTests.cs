@@ -82,5 +82,79 @@ namespace UniversitySIS.UnitTests.Application.Common.Results
 
             Assert.Equal(firstError, secondError);
         }
+
+
+        [Fact]
+        public void Constructor_WithNullFieldElement_ShouldThrowArgumentException()
+        {
+            var fields = new List<FieldError>
+    {
+        null!
+    };
+
+            Assert.Throws<ArgumentException>(() =>
+                new Error(
+                    "Validation.Failed",
+                    "Invalid request.",
+                    ErrorType.Validation,
+                    fields));
+        }
+
+        [Fact]
+        public void Constructor_WithFields_ShouldPreserveFieldErrors()
+        {
+            var fields = new List<FieldError>
+    {
+        new FieldError(
+            "name",
+            "Name.Required",
+            "Name is required.")
+    };
+
+            var error = new Error(
+                "Validation.Failed",
+                "Invalid request.",
+                ErrorType.Validation,
+                fields);
+
+            var field = Assert.Single(error.Fields);
+
+            Assert.Equal("name", field.Field);
+            Assert.Equal("Name.Required", field.Code);
+            Assert.Equal("Name is required.", field.Message);
+        }
+
+        [Fact]
+        public void Fields_WhenOriginalCollectionChanges_ShouldRemainUnchanged()
+        {
+            var fields = new List<FieldError>
+    {
+        new FieldError(
+            "name",
+            "Name.Required",
+            "Name is required.")
+    };
+
+            var error = new Error(
+                "Validation.Failed",
+                "Invalid request.",
+                ErrorType.Validation,
+                fields);
+
+            fields.Clear();
+
+            Assert.Single(error.Fields);
+        }
+
+        [Fact]
+        public void Constructor_WithoutFields_ShouldReturnEmptyCollection()
+        {
+            var error = new Error(
+                "Student.NotFound",
+                "Student was not found.",
+                ErrorType.NotFound);
+
+            Assert.Empty(error.Fields);
+        }
     }
 }

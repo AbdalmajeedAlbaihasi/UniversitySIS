@@ -493,3 +493,22 @@ $RECYCLE.BIN/
 # Test Results
 **/TestResults/
 **/CoverageReport/
+
+# Code Coverage
+CoverageReport/
+**/TestResults/
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+
+# Application Logs
+**/Logs/
+*.log
+
+# Local Secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+*.pfx
+*.p12
