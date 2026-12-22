@@ -22,7 +22,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Persistence\Organization\Configurations\" />
     <Folder Include="Persistence\Organization\Repositories\" />
     <Folder Include="Persistence\Organization\Queries\" />
   </ItemGroup>

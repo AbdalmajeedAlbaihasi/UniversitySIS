@@ -1,5 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UniversitySIS.Application.Interfaces.Persistence;
+using UniversitySIS.Domain.Organization.Entities;
 
 namespace UniversitySIS.Infrastructure.Persistence
 {
@@ -17,5 +18,11 @@ namespace UniversitySIS.Infrastructure.Persistence
 
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(UniversityDbContext).Assembly);
         }
+
+        public DbSet<University> Universities => Set<University>();
+
+        public DbSet<UniversitySettings> UniversitySettings => Set<UniversitySettings>();
+
+        public DbSet<Branch> Branches => Set<Branch>();
     }
 }

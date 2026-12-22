@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using UniversitySIS.API.Security;
 using UniversitySIS.API.ExceptionHandlers;
 using UniversitySIS.API.Services;
@@ -7,6 +7,7 @@ using UniversitySIS.API.Errors;
 using UniversitySIS.Application.Common.Pagination;
 using UniversitySIS.Application.Common.Results;
 using Asp.Versioning.OpenApi;
+using UniversitySIS.API.Filters;
 
 namespace UniversitySIS.API
 {

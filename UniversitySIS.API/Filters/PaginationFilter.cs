@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Filters;
 using UniversitySIS.API.Errors;
 using UniversitySIS.Application.Common.Pagination;
 
-namespace UniversitySIS.API;
+namespace UniversitySIS.API.Filters;
 
 internal sealed class PaginationFilter(PaginationLimits limits) : IActionFilter
 {
