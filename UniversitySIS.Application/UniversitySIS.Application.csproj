@@ -8,4 +8,10 @@
     <ProjectReference Include="..\UniversitySIS.Domain\UniversitySIS.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Organization\DTOs\" />
+    <Folder Include="Organization\Interfaces\" />
+    <Folder Include="Organization\Services\" />
+  </ItemGroup>
+
 </Project>

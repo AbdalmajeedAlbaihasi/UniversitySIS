@@ -26,4 +26,8 @@
     <ProjectReference Include="..\UniversitySIS.Infrastructure\UniversitySIS.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Controllers\Organization\" />
+  </ItemGroup>
+
 </Project>
