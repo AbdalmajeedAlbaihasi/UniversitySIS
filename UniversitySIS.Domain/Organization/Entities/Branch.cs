@@ -57,7 +57,7 @@ public sealed class Branch : AuditableEntity
         var branch = new Branch
         {
             UniversityId = University.SingleUniversityId,
-            Code = ValidateRequiredText(
+            Code = DomainGuard.RequiredText(
                 code,
                 CodeMaxLength,
                 "Branch.InvalidCode"),
@@ -95,17 +95,17 @@ public sealed class Branch : AuditableEntity
         string nameEn,
         string city)
     {
-        var validatedNameAr = ValidateRequiredText(
+        var validatedNameAr = DomainGuard.RequiredText(
             nameAr,
             NameMaxLength,
             "Branch.InvalidArabicName");
 
-        var validatedNameEn = ValidateRequiredText(
+        var validatedNameEn = DomainGuard.RequiredText(
             nameEn,
             NameMaxLength,
             "Branch.InvalidEnglishName");
 
-        var validatedCity = ValidateRequiredText(
+        var validatedCity = DomainGuard.RequiredText(
             city,
             CityMaxLength,
             "Branch.InvalidCity");
@@ -120,17 +120,17 @@ public sealed class Branch : AuditableEntity
         string? phoneNumber,
         string? email)
     {
-        var validatedAddress = ValidateOptionalText(
+        var validatedAddress = DomainGuard.OptionalText(
             address,
             AddressMaxLength,
             "Branch.InvalidAddress");
 
-        var validatedPhoneNumber = ValidateOptionalText(
+        var validatedPhoneNumber = DomainGuard.OptionalText(
             phoneNumber,
             PhoneNumberMaxLength,
             "Branch.InvalidPhoneNumber");
 
-        var validatedEmail = ValidateOptionalText(
+        var validatedEmail = DomainGuard.OptionalText(
             email,
             EmailMaxLength,
             "Branch.InvalidEmail");
@@ -233,41 +233,5 @@ public sealed class Branch : AuditableEntity
         IsMain = false;
     }
 
-    private static string ValidateRequiredText(
-        string value,
-        int maxLength,
-        string errorCode)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new BusinessRuleViolationException(
-                errorCode,
-                "A required value is missing.");
-        }
 
-        var normalizedValue = value.Trim();
-
-        if (normalizedValue.Length > maxLength)
-        {
-            throw new BusinessRuleViolationException(
-                errorCode,
-                $"The value cannot exceed {maxLength} characters.");
-        }
-
-        return normalizedValue;
-    }
-
-    private static string? ValidateOptionalText(
-        string? value,
-        int maxLength,
-        string errorCode)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-
-        return ValidateRequiredText(
-            value,
-            maxLength,
-            errorCode);
-    }
 }

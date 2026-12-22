@@ -47,7 +47,7 @@ public sealed class University : AuditableEntity
         var university = new University
         {
             Id = SingleUniversityId,
-            Code = ValidateRequiredText(
+            Code = DomainGuard.RequiredText(
                 code,
                 CodeMaxLength,
                 "University.InvalidCode"),
@@ -63,12 +63,12 @@ public sealed class University : AuditableEntity
         string nameAr,
         string nameEn)
     {
-        var arabicName = ValidateRequiredText(
+        var arabicName = DomainGuard.RequiredText(
             nameAr,
             NameMaxLength,
             "University.InvalidArabicName");
 
-        var englishName = ValidateRequiredText(
+        var englishName = DomainGuard.RequiredText(
             nameEn,
             NameMaxLength,
             "University.InvalidEnglishName");
@@ -83,22 +83,22 @@ public sealed class University : AuditableEntity
         string? website,
         string? address)
     {
-        var validatedEmail = ValidateOptionalText(
+        var validatedEmail = DomainGuard.OptionalText(
             email,
             EmailMaxLength,
             "University.InvalidEmail");
 
-        var validatedPhone = ValidateOptionalText(
+        var validatedPhone = DomainGuard.OptionalText(
             phoneNumber,
             PhoneNumberMaxLength,
             "University.InvalidPhoneNumber");
 
-        var validatedWebsite = ValidateOptionalText(
+        var validatedWebsite = DomainGuard.OptionalText(
             website,
             WebsiteMaxLength,
             "University.InvalidWebsite");
 
-        var validatedAddress = ValidateOptionalText(
+        var validatedAddress = DomainGuard.OptionalText(
             address,
             AddressMaxLength,
             "University.InvalidAddress");
@@ -111,7 +111,7 @@ public sealed class University : AuditableEntity
 
     public void ChangeLogo(string logoPath)
     {
-        LogoPath = ValidateRequiredText(
+        LogoPath = DomainGuard.RequiredText(
             logoPath,
             LogoPathMaxLength,
             "University.InvalidLogoPath");
@@ -146,41 +146,5 @@ public sealed class University : AuditableEntity
         IsActive = false;
     }
 
-    private static string ValidateRequiredText(
-        string value,
-        int maxLength,
-        string errorCode)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new BusinessRuleViolationException(
-                errorCode,
-                "A required value is missing.");
-        }
-
-        var normalizedValue = value.Trim();
-
-        if (normalizedValue.Length > maxLength)
-        {
-            throw new BusinessRuleViolationException(
-                errorCode,
-                $"The value cannot exceed {maxLength} characters.");
-        }
-
-        return normalizedValue;
-    }
-
-    private static string? ValidateOptionalText(
-        string? value,
-        int maxLength,
-        string errorCode)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-
-        return ValidateRequiredText(
-            value,
-            maxLength,
-            errorCode);
-    }
+    
 }
