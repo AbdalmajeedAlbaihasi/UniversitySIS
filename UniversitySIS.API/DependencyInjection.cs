@@ -47,6 +47,7 @@ namespace UniversitySIS.API
             services.AddApiSecurity();
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUser, CurrentUser>();
+            services.AddScoped<IAuditActor, CurrentUserAuditActor>();
             services.AddExceptionHandler<GlobalExceptionHandler>();
             services.AddProblemDetails();
 
