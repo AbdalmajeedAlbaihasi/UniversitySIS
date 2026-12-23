@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
-using UniversitySIS.Application.Common.Pagination;
 using UniversitySIS.API;
 using UniversitySIS.API.Errors;
+using UniversitySIS.API.Initialization;
 using UniversitySIS.API.Security;
+using UniversitySIS.Application.Common.Pagination;
 using UniversitySIS.Infrastructure;
 
 using var startupLogger = new LoggerConfiguration()
@@ -13,6 +14,12 @@ using var startupLogger = new LoggerConfiguration()
 try
 {
     var builder = WebApplication.CreateBuilder(args);
+
+    if (args.Length == 1 && args[0] == "bootstrap-dev")
+    {
+        await DevelopmentBootstrap.RunAsync(builder);
+        return;
+    }
 
     builder.Services.AddSerilog((services, configuration) =>
     {

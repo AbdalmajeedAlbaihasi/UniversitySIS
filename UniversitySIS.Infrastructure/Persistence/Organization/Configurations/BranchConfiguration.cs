@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using UniversitySIS.Domain.Organization.Entities;
 using UniversitySIS.Infrastructure.Persistence.Configurations.Common;
 
-namespace UniversitySIS.Infrastructure.Persistence.Organization.Organization;
+namespace UniversitySIS.Infrastructure.Persistence.Organization.Configurations;
 
 internal sealed class BranchConfiguration
     : IEntityTypeConfiguration<Branch>
@@ -32,6 +32,7 @@ internal sealed class BranchConfiguration
 
         builder.Property(x => x.Code)
             .HasMaxLength(Branch.CodeMaxLength)
+            .UseCollation(DatabaseCollations.Code)
             .IsRequired();
 
         builder.Property(x => x.NameAr)
