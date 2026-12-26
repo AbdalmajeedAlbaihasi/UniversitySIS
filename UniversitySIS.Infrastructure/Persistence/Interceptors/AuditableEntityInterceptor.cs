@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using UniversitySIS.Application.Interfaces.Services;
 using UniversitySIS.Domain.Common;
@@ -8,14 +8,12 @@ namespace UniversitySIS.Infrastructure.Persistence.Interceptors
     public sealed class AuditableEntityInterceptor
         : SaveChangesInterceptor
     {
-        private readonly ICurrentUser _currentUser;
+        private readonly IAuditActor _auditActor;
         private readonly TimeProvider _timeProvider;
 
-        public AuditableEntityInterceptor(
-            ICurrentUser currentUser,
-            TimeProvider timeProvider)
+        public AuditableEntityInterceptor(IAuditActor auditActor,TimeProvider timeProvider)
         {
-            _currentUser = currentUser;
+            _auditActor = auditActor;
             _timeProvider = timeProvider;
         }
 
@@ -50,11 +48,14 @@ namespace UniversitySIS.Infrastructure.Persistence.Interceptors
             if (entries.Length == 0)
                 return;
 
-            var authenticated = _currentUser.IsAuthenticated;
-            var userId = authenticated ? _currentUser.UserId : null;
+            var actorId = _auditActor.GetRequiredActorId();
 
-            if (authenticated && string.IsNullOrWhiteSpace(userId))
-                throw new InvalidOperationException("The authenticated user has no valid identifier.");
+            if (string.IsNullOrWhiteSpace(actorId) ||
+                actorId.Length > 450)
+            {
+                throw new InvalidOperationException(
+                    "A valid audit actor identifier is required.");
+            }
 
             var now = _timeProvider.GetUtcNow().ToUniversalTime();
 
@@ -63,7 +64,7 @@ namespace UniversitySIS.Infrastructure.Persistence.Interceptors
                 if (entry.State == EntityState.Added)
                 {
                     entry.Property(e => e.CreatedAt).CurrentValue = now;
-                    entry.Property(e => e.CreatedBy).CurrentValue = userId;
+                    entry.Property(e => e.CreatedBy).CurrentValue = actorId;
                     entry.Property(e => e.UpdatedAt).CurrentValue = null;
                     entry.Property(e => e.UpdatedBy).CurrentValue = null;
                     continue;
@@ -72,7 +73,7 @@ namespace UniversitySIS.Infrastructure.Persistence.Interceptors
                 entry.Property(e => e.CreatedAt).IsModified = false;
                 entry.Property(e => e.CreatedBy).IsModified = false;
                 entry.Property(e => e.UpdatedAt).CurrentValue = now;
-                entry.Property(e => e.UpdatedBy).CurrentValue = userId;
+                entry.Property(e => e.UpdatedBy).CurrentValue = actorId;
                 entry.Property(e => e.UpdatedAt).IsModified = true;
                 entry.Property(e => e.UpdatedBy).IsModified = true;
             }

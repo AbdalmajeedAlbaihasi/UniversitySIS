@@ -1,12 +1,15 @@
-﻿using Asp.Versioning;
-using UniversitySIS.API.Security;
-using UniversitySIS.API.ExceptionHandlers;
-using UniversitySIS.API.Services;
-using UniversitySIS.Application.Interfaces.Services;
+using Asp.Versioning;
+using Asp.Versioning.OpenApi;
 using UniversitySIS.API.Errors;
+using UniversitySIS.API.ExceptionHandlers;
+using UniversitySIS.API.Filters;
+using UniversitySIS.API.Security;
+using UniversitySIS.API.Services;
 using UniversitySIS.Application.Common.Pagination;
 using UniversitySIS.Application.Common.Results;
-using Asp.Versioning.OpenApi;
+using UniversitySIS.Application.Interfaces.Services;
+using UniversitySIS.Application.Organization.Interfaces.Services;
+using UniversitySIS.Application.Organization.Services;
 
 namespace UniversitySIS.API
 {
@@ -46,6 +49,13 @@ namespace UniversitySIS.API
             services.AddApiSecurity();
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUser, CurrentUser>();
+            services.AddScoped<IUniversityService, UniversityService>();
+            services.AddScoped<IUniversitySettingsService, UniversitySettingsService>();
+            services.AddScoped<IBranchReadScope, BranchReadScope>();
+            services.AddScoped<IBranchService, BranchService>();
+            services.AddScoped<IBranchWriteScope, BranchWriteScope>();
+
+            services.AddScoped<IAuditActor, CurrentUserAuditActor>();
             services.AddExceptionHandler<GlobalExceptionHandler>();
             services.AddProblemDetails();
 
@@ -70,6 +80,8 @@ namespace UniversitySIS.API
                 .AddOpenApi();
 
 
+            global::UniversitySIS.API.Security.BranchClosureRegistration.AddBranchClosures(services);
+            global::UniversitySIS.API.Security.MainBranchTransferRegistration.Register(services);
             return services;
         }
     }

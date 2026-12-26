@@ -35,6 +35,14 @@ try {
         if ($suite -eq 'IntegrationTests') {
             $security = @($trx.SelectNodes("//*[local-name()='UnitTestResult']") | Where-Object { $_.testName -like '*SecurityTests.*' })
             if ($security.Count -lt 10) { throw 'Expected at least 10 security cases.' }
+	    $sqlTests = @($trx.SelectNodes("//*[local-name()='UnitTestResult']") |
+    Where-Object { $_.testName -like '*SqlTests.*' })
+
+if ($sqlTests.Count -eq 0) {
+    throw 'SQL Server integration tests were not discovered.'
+}
+
+Write-Host "SQL Server tests: $($sqlTests.Count)" -ForegroundColor Green
         }
         $total += $n
         $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -Filter 'coverage.cobertura.xml')
@@ -48,7 +56,7 @@ try {
         $inputs += @($byHash.Values)
     }
 
-    dotnet tool run reportgenerator -- "-reports:$($inputs -join ';')" "-targetdir:$coverage" '-reporttypes:Html;TextSummary;Cobertura' '-assemblyfilters:+UniversitySIS.*;-UniversitySIS.UnitTests;-UniversitySIS.IntegrationTests' '-filefilters:-**/*.generated.cs;-**/*.g.cs'
+    dotnet tool run reportgenerator -- "-reports:$($inputs -join ';')" "-targetdir:$coverage" '-reporttypes:Html;TextSummary;Cobertura' '-assemblyfilters:+UniversitySIS.*;-UniversitySIS.UnitTests;-UniversitySIS.IntegrationTests' '-filefilters:-**/*.generated.cs;-**/*.g.cs;-**/Persistence/Migrations/**'
     if ($LASTEXITCODE) { throw 'ReportGenerator failed.' }
     $coverageFile = Join-Path $coverage 'Cobertura.xml'
     $settings = [System.Xml.XmlReaderSettings]::new()

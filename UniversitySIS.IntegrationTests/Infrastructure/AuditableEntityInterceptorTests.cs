@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using UniversitySIS.Application.Interfaces.Services;
 using UniversitySIS.Domain.Common;
@@ -21,10 +21,14 @@ public sealed class AuditableEntityInterceptorTests
             builder.Entity<Item>().HasKey(x => x.Id);
     }
 
-    private sealed class User : ICurrentUser
+    private sealed class TestActor : IAuditActor
     {
-        public string? UserId { get; set; } = "staff-1";
-        public bool IsAuthenticated { get; set; } = true;
+        public string ActorId { get; set; } = "staff-1";
+
+        public string GetRequiredActorId()
+        {
+            return ActorId;
+        }
     }
 
     private sealed class Clock : TimeProvider
@@ -45,60 +49,162 @@ public sealed class AuditableEntityInterceptorTests
             ValueTask.FromResult(InterceptionResult<int>.SuppressWithResult(1));
     }
 
-    private static TestDb CreateDb(User user, Clock clock)
+    private static TestDb CreateDb(TestActor actor,Clock clock)
     {
         var options = new DbContextOptionsBuilder<TestDb>()
-            .UseSqlServer("Server=127.0.0.1,1;Database=AuditTest;Connect Timeout=1")
-            .AddInterceptors(new AuditableEntityInterceptor(user, clock),
+            .UseSqlServer(
+                "Server=127.0.0.1,1;Database=AuditTest;Connect Timeout=1")
+            .AddInterceptors(
+                new AuditableEntityInterceptor(actor, clock),
                 new SkipDatabaseWrite())
             .Options;
+
         return new TestDb(options);
     }
 
     [Fact]
     public async Task SaveChanges_Update_ShouldPreserveCreationAndStampEditor()
     {
-        var user = new User();
+        var actor = new TestActor();
         var clock = new Clock();
-        using var db = CreateDb(user, clock);
+
+        using var db = CreateDb(actor, clock);
+
         var item = new Item();
+
         db.Add(item);
-        db.Entry(item).Property(x => x.CreatedBy).CurrentValue = "untrusted";
+
+        db.Entry(item)
+            .Property(x => x.CreatedBy)
+            .CurrentValue = "untrusted";
+
         db.SaveChanges();
+
         Assert.Equal("staff-1", item.CreatedBy);
         Assert.Equal(clock.Now, item.CreatedAt);
         Assert.Null(item.UpdatedAt);
+        Assert.Null(item.UpdatedBy);
+
         db.ChangeTracker.AcceptAllChanges();
 
         clock.Now = clock.Now.AddMinutes(1);
-        user.UserId = "staff-2";
+
+        actor.ActorId = "staff-2";
+
         item.Name = "Updated";
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await db.SaveChangesAsync(
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("staff-1", item.CreatedBy);
         Assert.Equal(DateTimeOffset.UnixEpoch, item.CreatedAt);
         Assert.Equal("staff-2", item.UpdatedBy);
         Assert.Equal(clock.Now, item.UpdatedAt);
-        Assert.False(db.Entry(item).Property(x => x.CreatedAt).IsModified);
-        Assert.False(db.Entry(item).Property(x => x.CreatedBy).IsModified);
+
+        Assert.False(
+            db.Entry(item)
+                .Property(x => x.CreatedAt)
+                .IsModified);
+
+        Assert.False(
+            db.Entry(item)
+                .Property(x => x.CreatedBy)
+                .IsModified);
     }
 
     [Fact]
-    public void SaveChanges_SystemOperation_ShouldLeaveUserNull()
+    public void SaveChanges_WithExplicitSystemActor_ShouldStampSystemId()
     {
-        using var db = CreateDb(new User { IsAuthenticated = false }, new Clock());
+        var actor = new TestActor
+        {
+            ActorId = "system:bootstrap"
+        };
+
+        using var db = CreateDb(actor, new Clock());
+
         var item = new Item();
+
         db.Add(item);
         db.SaveChanges();
-        Assert.Null(item.CreatedBy);
+
+        Assert.Equal("system:bootstrap", item.CreatedBy);
         Assert.Equal(DateTimeOffset.UnixEpoch, item.CreatedAt);
     }
 
-    [Fact]
-    public async Task SaveChanges_AuthenticatedWithoutId_ShouldFail()
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(null)]
+    public async Task SaveChanges_WithoutValidActor_ShouldFail(
+        string? actorId)
     {
-        using var db = CreateDb(new User { UserId = null }, new Clock());
+        var actor = new TestActor
+        {
+            ActorId = actorId!
+        };
+
+        using var db = CreateDb(actor, new Clock());
+
         db.Add(new Item());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => db.SaveChangesAsync(
+                TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public void SaveChanges_WithLongActorId_ShouldFail()
+    {
+        var actor = new TestActor
+        {
+            ActorId = new string('A', 451)
+        };
+
+        using var db = CreateDb(actor, new Clock());
+
+        db.Add(new Item());
+
+        Assert.Throws<InvalidOperationException>(
+            () => db.SaveChanges());
+    }
+
+    [Fact]
+    public void SaveChanges_WithoutChanges_ShouldNotRequireActor()
+    {
+        var actor = new TestActor
+        {
+            ActorId = ""
+        };
+
+        using var db = CreateDb(actor, new Clock());
+
+        db.SaveChanges();
+    }
+
+    [Fact]
+    public void SaveChanges_ModifiedWithoutActor_ShouldFail()
+    {
+        var actor = new TestActor();
+
+        using var db = CreateDb(actor, new Clock());
+
+        var item = new Item();
+
+        db.Add(item);
+
+        db.SaveChanges();
+
+        db.ChangeTracker.AcceptAllChanges();
+
+        actor.ActorId = "";
+
+        item.Name = "Modified";
+
+        Assert.Throws<InvalidOperationException>(
+            () => db.SaveChanges());
+    }
+
+
+
+
 }
