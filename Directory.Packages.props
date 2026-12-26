@@ -19,7 +19,7 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
-    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.0.1" />
+    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <!-- Retain the verified baseline until the resolved dependency graph and audit support changing this pin. -->
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="9.0.23" />
