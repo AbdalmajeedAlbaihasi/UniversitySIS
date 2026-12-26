@@ -1,6 +1,8 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using UniversitySIS.Application.Common.Exceptions;
 using UniversitySIS.Application.Interfaces.Persistence;
+using UniversitySIS.Application.Organization.Exceptions;
 using UniversitySIS.Domain.Organization.Entities;
 using UniversitySIS.Infrastructure.Persistence.Configurations.Common;
 namespace UniversitySIS.Infrastructure.Persistence
@@ -21,6 +23,15 @@ namespace UniversitySIS.Infrastructure.Persistence
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(UniversityDbContext).Assembly);
         }
 
+        private static bool IsDuplicateBranchCode(DbUpdateException exception)
+        {
+            if (exception.InnerException is not SqlException sqlException)
+                return false;
+
+            return sqlException.Errors.Cast<SqlError>().Any(error =>
+                error.Number is 2601 or 2627 &&
+                error.Message.Contains("'UX_Branches_UniversityId_Code'", StringComparison.Ordinal));
+        }
         async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
         {
             try
@@ -30,6 +41,10 @@ namespace UniversitySIS.Infrastructure.Persistence
             catch (DbUpdateConcurrencyException ex)
             {
                 throw new ConcurrencyException(ex);
+            }
+            catch (DbUpdateException ex) when (IsDuplicateBranchCode(ex))
+            {
+                throw new DuplicateBranchCodeException(ex);
             }
         }
         public DbSet<University> Universities => Set<University>();

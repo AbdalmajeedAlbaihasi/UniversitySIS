@@ -1,8 +1,14 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using UniversitySIS.Application.Interfaces.Persistence;
 using UniversitySIS.Application.Interfaces.Services;
+using UniversitySIS.Application.Organization.Interfaces.Queries;
+using UniversitySIS.Application.Organization.Interfaces.Repositories;
+using UniversitySIS.Application.Organization.Interfaces.Services;
+using UniversitySIS.Application.Organization.Services;
 using UniversitySIS.Infrastructure.Persistence;
 using UniversitySIS.Infrastructure.Persistence.Interceptors;
+using UniversitySIS.Infrastructure.Persistence.Organization.Queries;
+using UniversitySIS.Infrastructure.Persistence.Organization.Repositories;
 using UniversitySIS.IntegrationTests.Common;
 using Xunit;
 
@@ -31,6 +37,36 @@ namespace UniversitySIS.IntegrationTests.Infrastructure
                 .GetRequiredService<IUnitOfWork>();
 
             Assert.Same(context, unitOfWork);
+        }
+
+        [Fact]
+        public void UniversityService_ShouldResolveWithAllDependencies()
+        {
+            using var scope = _factory.Services.CreateScope();
+
+            var service = scope.ServiceProvider.GetRequiredService<IUniversityService>();
+
+            Assert.IsType<UniversityService>(service);
+        }
+
+        [Fact]
+        public void UniversityRepository_ShouldResolveCorrectImplementation()
+        {
+            using var scope = _factory.Services.CreateScope();
+
+            var repository = scope.ServiceProvider.GetRequiredService<IUniversityRepository>();
+
+            Assert.IsType<UniversityRepository>(repository);
+        }
+
+        [Fact]
+        public void UniversityQueries_ShouldResolveCorrectImplementation()
+        {
+            using var scope = _factory.Services.CreateScope();
+
+            var queries = scope.ServiceProvider.GetRequiredService<IUniversityQueries>();
+
+            Assert.IsType<UniversityQueries>(queries);
         }
 
         [Fact]

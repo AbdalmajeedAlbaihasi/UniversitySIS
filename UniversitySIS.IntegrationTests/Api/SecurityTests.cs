@@ -130,4 +130,6 @@ public sealed class SecurityTests(CustomWebApplicationFactory factory)
         Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
         Assert.Equal("no-referrer", Assert.Single(response.Headers.GetValues("Referrer-Policy")));
     }
+
+
 }

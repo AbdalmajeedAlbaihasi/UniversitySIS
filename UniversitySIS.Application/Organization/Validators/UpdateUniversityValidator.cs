@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using UniversitySIS.Application.Common.Results;
+using UniversitySIS.Application.Common.Validation;
 using UniversitySIS.Application.Organization.DTOs.Universities;
 
 namespace UniversitySIS.Application.Organization.Validators;
@@ -21,7 +22,7 @@ public static class UpdateUniversityValidator
         ValidateEmail(request.Email, errors);
         ValidateWebsite(request.Website, errors);
 
-        var rowVersion = ValidateRowVersion(request.RowVersion, errors);
+        var rowVersion = RowVersionValidator.Validate(request.RowVersion, errors);
 
         if (errors.Count > 0)
         {
@@ -90,23 +91,4 @@ public static class UpdateUniversityValidator
         }
     }
 
-    private static byte[] ValidateRowVersion(string? value, List<FieldError> errors)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            errors.Add(new FieldError("rowVersion", "Validation.Required", "Row version is required."));
-            return Array.Empty<byte>();
-        }
-
-        var bytes = new byte[8];
-
-        if (value.Length != 12 || !Convert.TryFromBase64String(value, bytes, out var written) ||
-            written != 8 || Convert.ToBase64String(bytes) != value)
-        {
-            errors.Add(new FieldError("rowVersion", "Validation.InvalidRowVersion", "Invalid row version."));
-            return Array.Empty<byte>();
-        }
-
-        return bytes;
-    }
 }
